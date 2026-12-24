@@ -2,7 +2,7 @@
 each part is compared with its 45-trading-day mean and standard deviation, mapped to 0-100,
 then all parts get equal weight. Plus a check on past days.
 Writes site/data.json and site/backtest.csv."""
-import io, json, sys
+import io, json, os, sys
 from datetime import date, timedelta
 from math import erf, sqrt
 import numpy as np, pandas as pd, requests, yfinance as yf
@@ -80,6 +80,50 @@ def zone(s):
     return pd.cut(s, [-1, 29.5, 49.5, 70.5, 101],
                   labels=["Extreme fear", "Fear", "Greed", "Extreme greed"])
 
+SITE = "https://artsyharsh.github.io/growing-wealth/"
+
+def flips(old, new):
+    """Stocks that crossed 50 since the last published update: (to greed, to fear)."""
+    before = {x["t"]: x["s"] for x in old["stocks"]}
+    greed = [x for x in new if x["t"] in before and before[x["t"]] < 50 <= x["s"]]
+    fear = [x for x in new if x["t"] in before and x["s"] < 50 <= before[x["t"]]]
+    line = lambda x: f'{x["t"]}: {before[x["t"]]} → {x["s"]}'
+    return [line(x) for x in greed], [line(x) for x in fear]
+
+def messages(day, greed, fear):
+    """Telegram allows 4096 characters per message, so split long lists."""
+    lines = [f"Growing Wealth: {day}"]
+    for title, rows in (("डर से लालच", greed), ("लालच से डर", fear)):
+        lines += ["", f"{title} ({len(rows)})"] + rows
+    lines += ["", SITE]
+    out = [""]
+    for l in lines:
+        if len(out[-1]) + len(l) > 3900:
+            out.append("")
+        out[-1] += l + "\n"
+    return out
+
+def alert(day, stocks):
+    token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
+    if not (token and chat):
+        print("Telegram secrets not set; no alert sent.")
+        return
+    try:
+        old = requests.get(SITE + "data.json", timeout=30).json()
+        if old["date"] < day:
+            greed, fear = flips(old, stocks)
+            texts = messages(day, greed, fear) if greed or fear else []
+        elif os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":   # manual run = connection test
+            texts = [f"Growing Wealth: Telegram जुड़ गया है। भाव {day} के हैं।"]
+        else:                                                         # holiday or code push
+            texts = []
+        for text in texts:
+            requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
+                          data={"chat_id": chat, "text": text}, timeout=30).raise_for_status()
+        print(f"Telegram: {len(texts)} message(s) sent.")
+    except Exception as e:      # never stop the site update; the error text can contain the token
+        print("Telegram alert failed:", type(e).__name__)
+
 def main():
     names = companies()
     close, volume = download(list(names))
@@ -117,6 +161,7 @@ def main():
         beat_nifty_pct=lambda x: (x > 0).mean() * 100).round(2)
     bt.to_csv("site/backtest.csv", index_label="zone")
     print(bt.to_string())
+    alert(str(last.date()), stocks)
     with open("site/data.json", "w") as fh:
         json.dump({"date": str(last.date()), "keys": keys, "stocks": stocks}, fh, separators=(",", ":"))
     print(f"{len(stocks)} stocks scored for {last.date()} using {keys}")
