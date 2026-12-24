@@ -77,8 +77,8 @@ def stock_factors(c, v):
     })
 
 def zone(s):
-    return pd.cut(s, [-1, 29.5, 44.5, 55.5, 70.5, 101],
-                  labels=["Extreme fear", "Fear", "Neutral", "Greed", "Extreme greed"])
+    return pd.cut(s, [-1, 29.5, 49.5, 70.5, 101],
+                  labels=["Extreme fear", "Fear", "Greed", "Extreme greed"])
 
 def main():
     names = companies()

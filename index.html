@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Growing Wealth, a stock mood indicator prototype with sample data, like a fear and greed index for each share. See stocks by mood, filter by mood, search, and open a stock to see its trend and five factors. English with a Hindi switch.">
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f3fa;--card:#fff;--ink:#181b34;--mute:#5d6180;--line:#e2e4f0;--hero:#1d2045;--z0:#0e8a6a;--z1:#4fbf9a;--z2:#f2bd3d;--z3:#f4813f;--z4:#dc3f55}
+:root{--bg:#f2f3fa;--card:#fff;--ink:#181b34;--mute:#5d6180;--line:#e2e4f0;--hero:#1d2045;--z0:#0e8a6a;--z1:#4fbf9a;--z2:#f4813f;--z3:#dc3f55}
 :root[data-theme=dark]{--bg:#0f1123;--card:#1a1d37;--ink:#f0f1fa;--mute:#a6aaca;--line:#2c3052;--hero:#252a5c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif}
@@ -30,7 +30,7 @@ h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;margin:28px 0 6px;font-wei
 .tag{display:inline-block;margin-top:12px;font-size:.9rem;background:#f2bd3d;color:#2a1e00;border-radius:8px;padding:2px 10px;font-weight:600}
 .panel{background:var(--card);border-radius:24px;padding:18px;margin-top:-52px;box-shadow:0 18px 40px -20px #181b3466}
 .scale{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
-.zones{display:grid;grid-template-columns:repeat(5,1fr)}
+.zones{display:grid;grid-template-columns:repeat(4,1fr)}
 .z{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 1px 8px;border-radius:12px;font-weight:700;font-size:.82rem;line-height:1.15;border:2px solid transparent}
 .z em{display:block;width:100%;background:var(--c);font-style:normal;font-size:1.7rem;padding:8px 0;margin-bottom:4px}
 .z:first-child em{border-radius:12px 0 0 12px}.z:last-child em{border-radius:0 12px 12px 0}
@@ -77,9 +77,9 @@ dialog::backdrop{background:#0b0d22aa}
 <dialog id="sheet" aria-labelledby="dn"></dialog>
 </main>
 <script>
-const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Neutral','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:{fii:'FII activity (whole market)',volatility:'Volatility, India VIX (whole market)',momentum:'Momentum',breadth:'Breadth (up vs down volume)',strength:'Price strength (52 weeks)',gold:'Demand for gold (whole market)'},close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
-hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','सामान्य','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:{fii:'विदेशी निवेशक (पूरा बाज़ार)',volatility:'उतार-चढ़ाव, India VIX (पूरा बाज़ार)',momentum:'रफ़्तार',breadth:'तेज़ी बनाम मंदी का वॉल्यूम',strength:'52 हफ़्ते की मज़बूती',gold:'सोने की माँग (पूरा बाज़ार)'},close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
-const zone=s=>s<30?0:s<45?1:s<=55?2:s<=70?3:4,col=s=>`var(--z${zone(s)})`;
+const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:{fii:'FII activity (whole market)',volatility:'Volatility, India VIX (whole market)',momentum:'Momentum',breadth:'Breadth (up vs down volume)',strength:'Price strength (52 weeks)',gold:'Demand for gold (whole market)'},close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
+hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:{fii:'विदेशी निवेशक (पूरा बाज़ार)',volatility:'उतार-चढ़ाव, India VIX (पूरा बाज़ार)',momentum:'रफ़्तार',breadth:'तेज़ी बनाम मंदी का वॉल्यूम',strength:'52 हफ़्ते की मज़बूती',gold:'सोने की माँग (पूरा बाज़ार)'},close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
+const zone=s=>s<30?0:s<50?1:s<=70?2:3,col=s=>`var(--z${zone(s)})`;
 let S=[],D='',K=[];
 const $=i=>document.getElementById(i);let L='en',pick=null;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -88,7 +88,7 @@ function draw(){
  const t=T[L],q=$('q').value.trim().toLowerCase(),o=$('sort').value;
  document.documentElement.lang=L;$('lang').textContent=L==='en'?'हिंदी':'English';$('q').placeholder=t.search;$('q').ariaLabel=t.search;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
- $('zones').innerHTML=t.z.map((n,i)=>`<button class="z" style="--c:var(--z${i})" data-i="${i}" aria-pressed="${pick===i}"><em aria-hidden="true">${['😨','😟','😐','🙂','🤑'][i]}</em><b>${S.filter(x=>zone(x.s)===i).length}</b>${n}</button>`).join('');
+ $('zones').innerHTML=t.z.map((n,i)=>`<button class="z" style="--c:var(--z${i})" data-i="${i}" aria-pressed="${pick===i}"><em aria-hidden="true">${['😨','😟','🙂','🤑'][i]}</em><b>${S.filter(x=>zone(x.s)===i).length}</b>${n}</button>`).join('');
  $('asof').textContent=D?t.asof+' '+D:t.wait;
  $('every').textContent=t.every+' ('+S.length+')';$('every').ariaPressed=pick===null;
  const r=S.filter(x=>(pick===null||zone(x.s)===pick)&&(x.n+' '+x.t).toLowerCase().includes(q)).sort((a,b)=>o==='name'?a.n.localeCompare(b.n):o==='low'?a.s-b.s:b.s-a.s);
