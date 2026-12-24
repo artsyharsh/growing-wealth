@@ -47,6 +47,8 @@ def scale(x):
     z = (x - x.rolling(45).mean()) / x.rolling(45).std()
     return z.map(lambda v: 50 * (1 + erf(v / sqrt(2))), na_action="ignore")
 
+FII = pd.Series(dtype=float)     # last downloaded FII values, kept for check.csv
+
 def fii_net():
     """FII net open interest in index futures, from NSE's daily participant file."""
     url = "https://nsearchives.nseindia.com/content/nsccl/fao_participant_oi_{:%d%m%Y}.csv"
@@ -123,6 +125,13 @@ def nifty_mood(close, volume, market, symbols):
             "f": [int(x) for x in f.iloc[-1].round()],
             "h": [int(x) for x in score.iloc[-30:]]}
 
+def write_inputs(close, volume, symbols):
+    """Raw prices behind the Nifty 50 dial (site/check.csv), so anyone can recalculate it."""
+    cols = [f"{s}.NS" for s in symbols if f"{s}.NS" in close.columns]
+    raw = close[["^NSEI", "^INDIAVIX", "GOLDBEES.NS"]].set_axis(["nifty", "vix", "gold"], axis=1)
+    raw = raw.join(close[cols].add_prefix("c_")).join(volume[cols].add_prefix("v_"))
+    raw.join(FII.rename("fii")).to_csv("site/check.csv", index_label="date")
+
 def zone(s):
     return pd.cut(s, [-1, 29.5, 49.5, 70.5, 101],
                   labels=["Extreme fear", "Fear", "Greed", "Extreme greed"])
@@ -185,7 +194,9 @@ def main():
     nifty = close["^NSEI"].dropna()
     close, volume = close.loc[nifty.index], volume.loc[nifty.index]
     last = nifty.index[-1]
-    market = market_factors(close, nifty, fii_net())
+    global FII
+    FII = fii_net()
+    market = market_factors(close, nifty, FII)
     keys = [k for k in ["fii", "volatility", "momentum", "breadth", "strength", "gold"]
             if k in market or k in ("momentum", "breadth", "strength")]
     if market[["volatility", "gold"]].iloc[-1].isna().any():
@@ -216,7 +227,9 @@ def main():
         beat_nifty_pct=lambda x: (x > 0).mean() * 100).round(2)
     bt.to_csv("site/backtest.csv", index_label="zone")
     print(bt.to_string())
-    whole = nifty_mood(close, volume, market, nifty50())
+    symbols = nifty50()
+    write_inputs(close, volume, symbols)
+    whole = nifty_mood(close, volume, market, symbols)
     print("Nifty 50 mood:", whole and whole["s"])
     alert(str(last.date()), stocks, whole)
     with open("site/data.json", "w") as fh:
