@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Growing Wealth: Stock Mood Indicator</title>
+<meta name="claude:search" content="Growing Wealth, a stock mood indicator prototype with sample data, like a fear and greed index for each share. See stocks by mood, filter by mood, search, and open a stock to see its trend and five factors. English with a Hindi switch.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f3fa;--card:#fff;--ink:#181b34;--mute:#5d6180;--line:#e2e4f0;--hero:#1d2045;--z0:#0e8a6a;--z1:#4fbf9a;--z2:#f2bd3d;--z3:#f4813f;--z4:#dc3f55}
+:root[data-theme=dark]{--bg:#0f1123;--card:#1a1d37;--ink:#f0f1fa;--mute:#a6aaca;--line:#2c3052;--hero:#252a5c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Mukta,system-ui,sans-serif}
+h1,h2,.num{font-family:'Bricolage Grotesque',Mukta,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid #6c7bff;outline-offset:2px}
+main{max-width:1040px;margin:auto;padding:0 16px 40px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.hero{background:var(--hero);color:#fff;padding:16px 16px 72px}
+.in{max-width:1008px;margin:auto}
+.top{display:flex;align-items:center;gap:8px}
+.logo{font:800 1.25rem 'Bricolage Grotesque',sans-serif;margin-right:auto}
+.pill{background:#ffffff1f;color:#fff;border-radius:99px;min-height:44px;min-width:44px;padding:6px 16px;font-weight:600}
+h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;margin:28px 0 6px;font-weight:800}
+.lead{margin:0;color:#d4d7f5;max-width:36em}
+.tag{display:inline-block;margin-top:12px;font-size:.9rem;background:#f2bd3d;color:#2a1e00;border-radius:8px;padding:2px 10px;font-weight:600}
+.panel{background:var(--card);border-radius:24px;padding:18px;margin-top:-52px;box-shadow:0 18px 40px -20px #181b3466}
+.scale{display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.zones{display:grid;grid-template-columns:repeat(5,1fr)}
+.z{display:flex;flex-direction:column;align-items:center;gap:2px;padding:0 1px 8px;border-radius:12px;font-weight:700;font-size:.82rem;line-height:1.15;border:2px solid transparent}
+.z em{display:block;width:100%;background:var(--c);font-style:normal;font-size:1.7rem;padding:8px 0;margin-bottom:4px}
+.z:first-child em{border-radius:12px 0 0 12px}.z:last-child em{border-radius:0 12px 12px 0}
+.z b{font:800 1.5rem 'Bricolage Grotesque',sans-serif}
+.z[aria-pressed=true]{border-color:var(--ink);background:var(--line)}
+.every{width:100%;min-height:50px;margin-top:10px;border-radius:12px;background:var(--line);font-weight:700}
+.every[aria-pressed=true]{background:var(--ink);color:var(--card)}
+@media(min-width:700px){.z{font-size:1rem}}
+</style>
+<header class="hero"><div class="in">
+<div class="top"><span class="logo">Growing Wealth</span><button class="pill" id="lang">हिंदी</button><button class="pill" id="theme" aria-label="Dark mode">🌙</button></div>
+<h1 data-t="h"></h1><p class="lead" data-t="lead"></p><span class="tag" id="asof"></span>
+</div></header>
+<main>
+<nav class="panel" aria-label="Mood filter"><div class="scale"><span data-t="fear"></span><span data-t="greed"></span></div><div class="zones" id="zones"></div><button class="every" id="every" data-i="-1"></button></nav>
+<style>
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
+.bar input,.bar select{background:var(--card);border:1px solid var(--line);border-radius:14px;min-height:54px;padding:8px 16px}
+.bar input{flex:1 1 240px}.bar select{flex:1 1 180px}
+.clear{font-weight:700;text-decoration:underline;min-height:44px}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:14px;align-items:center;text-align:left;background:var(--card);border-radius:18px;padding:14px;border:1px solid var(--line)}
+.nm{font-weight:700;font-size:1.15rem;line-height:1.3}.md{display:flex;align-items:center;gap:6px;color:var(--mute)}
+.md:before{content:'';width:12px;height:12px;border-radius:50%;background:var(--c)}
+.spark{width:64px;height:30px;fill:none;stroke:var(--c);stroke-width:2.5}
+.ring{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--s)*1%),var(--line) 0)}
+.ring span{width:46px;height:46px;border-radius:50%;background:var(--card);display:grid;place-items:center;font:800 1.25rem 'Bricolage Grotesque',sans-serif}
+</style>
+<div class="bar"><input id="q" type="search"><select id="sort"><option value="low" data-t="low"></option><option value="high" data-t="high"></option><option value="name" data-t="az"></option></select></div>
+<p><span id="count" aria-live="polite"></span> <button class="clear" id="all" data-t="all"></button></p>
+<div id="list"></div>
+<p style="color:var(--mute)" data-t="foot"></p>
+<style>
+dialog{border:0;padding:20px;width:min(520px,100%);max-height:88vh;background:var(--card);color:var(--ink);border-radius:24px}
+dialog::backdrop{background:#0b0d22aa}
+@media(max-width:560px){dialog{margin:auto 0 0;max-width:100%;border-radius:24px 24px 0 0}}
+.dh{display:flex;justify-content:space-between;gap:12px;align-items:start}.dh h2{margin:0;font-size:1.5rem}
+.x{min-width:48px;min-height:48px;border-radius:50%;background:var(--line);font-size:1.3rem}
+.big{font-size:4rem;font-weight:800;line-height:1;margin:8px 0}
+.chart{width:100%;height:90px;fill:none;stroke:var(--c);stroke-width:2;background:var(--bg);border-radius:12px}
+.f{margin-top:12px}.f div:first-child{display:flex;justify-content:space-between;gap:8px}
+.tr{height:8px;border-radius:5px;background:var(--line)}.tr i{display:block;height:100%;border-radius:5px;background:var(--c)}
+</style>
+<dialog id="sheet" aria-labelledby="dn"></dialog>
+</main>
+<script>
+const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Neutral','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:['Calmness (low volatility)','Momentum','Trading volume','52-week position','Compared with Nifty'],close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
+hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','सामान्य','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:['शांति (कम उतार-चढ़ाव)','रफ़्तार','कारोबार का वॉल्यूम','52 हफ़्ते में स्थान','Nifty से तुलना'],close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
+const zone=s=>s<30?0:s<45?1:s<=55?2:s<=70?3:4,col=s=>`var(--z${zone(s)})`;
+let S=[],D='';
+const $=i=>document.getElementById(i);let L='en',pick=null;
+const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const line=(h,c,w,ht)=>`<svg class="${c}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${h.map((v,i)=>i*w/(h.length-1)+','+(ht-3-v*(ht-6)/100)).join(' ')}"/></svg>`;
+function draw(){
+ const t=T[L],q=$('q').value.trim().toLowerCase(),o=$('sort').value;
+ document.documentElement.lang=L;$('lang').textContent=L==='en'?'हिंदी':'English';$('q').placeholder=t.search;$('q').ariaLabel=t.search;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+ $('zones').innerHTML=t.z.map((n,i)=>`<button class="z" style="--c:var(--z${i})" data-i="${i}" aria-pressed="${pick===i}"><em aria-hidden="true">${['😨','😟','😐','🙂','🤑'][i]}</em><b>${S.filter(x=>zone(x.s)===i).length}</b>${n}</button>`).join('');
+ $('asof').textContent=D?t.asof+' '+D:t.wait;
+ $('every').textContent=t.every+' ('+S.length+')';$('every').ariaPressed=pick===null;
+ const r=S.filter(x=>(pick===null||zone(x.s)===pick)&&(x.n+' '+x.t).toLowerCase().includes(q)).sort((a,b)=>o==='name'?a.n.localeCompare(b.n):o==='low'?a.s-b.s:b.s-a.s);
+ $('count').textContent=r.length?r.length+' '+t.n:t.none;$('all').hidden=pick===null&&!q;
+ $('list').innerHTML=r.map(x=>`<button class="row" style="--c:${col(x.s)};--s:${x.s}" data-n="${esc(x.t)}"><span><span class="nm">${esc(x.n)}</span><span class="md">${t.z[zone(x.s)]}</span></span>${line(x.h,'spark',64,30)}<span class="ring"><span>${x.s}</span></span></button>`).join('');
+}
+$('zones').onclick=$('every').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;pick=i<0||pick===i?null:i;draw()};
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.find(s=>s.t===b.dataset.n),t=T[L],d=$('sheet');d.style.setProperty('--c',col(x.s));
+ d.innerHTML=`<div class="dh"><h2 id="dn">${esc(x.n)}</h2><form method="dialog"><button class="x" aria-label="${t.close}">✕</button></form></div><p class="big num">${x.s}</p><strong>${t.z[zone(x.s)]}</strong><p>${t.trend}</p>${line(x.h,'chart',300,90)}<p><strong>${t.why}</strong></p>${t.f.map((n,i)=>`<div class="f"><div><span>${n}</span><b>${x.f[i]}</b></div><div class="tr"><i style="width:${x.f[i]}%"></i></div></div>`).join('')}`;d.showModal()};
+$('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
+$('q').oninput=$('sort').onchange=draw;
+$('all').onclick=()=>{pick=null;$('q').value='';draw()};
+$('lang').onclick=()=>{L=L==='en'?'hi':'en';draw()};
+$('theme').onclick=()=>{const d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';$('theme').textContent=d?'☀️':'🌙'};
+draw();
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j.stocks;D=j.date;draw()}).catch(()=>{$('asof').textContent='Scores could not load. Please refresh.'});
+</script>
+</body>
+</html>
