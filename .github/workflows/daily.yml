@@ -24,6 +24,9 @@ jobs:
       - run: pip install -r requirements.txt
       - run: mkdir -p site && cp index.html site/
       - run: python mood.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
