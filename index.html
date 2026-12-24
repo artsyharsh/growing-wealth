@@ -77,10 +77,10 @@ dialog::backdrop{background:#0b0d22aa}
 <dialog id="sheet" aria-labelledby="dn"></dialog>
 </main>
 <script>
-const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Neutral','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:['Calmness (low volatility)','Momentum','Trading volume','52-week position','Compared with Nifty'],close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
-hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','सामान्य','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:['शांति (कम उतार-चढ़ाव)','रफ़्तार','कारोबार का वॉल्यूम','52 हफ़्ते में स्थान','Nifty से तुलना'],close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
+const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Neutral','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:{fii:'FII activity (whole market)',volatility:'Volatility, India VIX (whole market)',momentum:'Momentum',breadth:'Breadth (up vs down volume)',strength:'Price strength (52 weeks)',gold:'Demand for gold (whole market)'},close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
+hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','सामान्य','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:{fii:'विदेशी निवेशक (पूरा बाज़ार)',volatility:'उतार-चढ़ाव, India VIX (पूरा बाज़ार)',momentum:'रफ़्तार',breadth:'तेज़ी बनाम मंदी का वॉल्यूम',strength:'52 हफ़्ते की मज़बूती',gold:'सोने की माँग (पूरा बाज़ार)'},close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
 const zone=s=>s<30?0:s<45?1:s<=55?2:s<=70?3:4,col=s=>`var(--z${zone(s)})`;
-let S=[],D='';
+let S=[],D='',K=[];
 const $=i=>document.getElementById(i);let L='en',pick=null;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const line=(h,c,w,ht)=>`<svg class="${c}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${h.map((v,i)=>i*w/(h.length-1)+','+(ht-3-v*(ht-6)/100)).join(' ')}"/></svg>`;
@@ -97,14 +97,14 @@ function draw(){
 }
 $('zones').onclick=$('every').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i;pick=i<0||pick===i?null:i;draw()};
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=S.find(s=>s.t===b.dataset.n),t=T[L],d=$('sheet');d.style.setProperty('--c',col(x.s));
- d.innerHTML=`<div class="dh"><h2 id="dn">${esc(x.n)}</h2><form method="dialog"><button class="x" aria-label="${t.close}">✕</button></form></div><p class="big num">${x.s}</p><strong>${t.z[zone(x.s)]}</strong><p>${t.trend}</p>${line(x.h,'chart',300,90)}<p><strong>${t.why}</strong></p>${t.f.map((n,i)=>`<div class="f"><div><span>${n}</span><b>${x.f[i]}</b></div><div class="tr"><i style="width:${x.f[i]}%"></i></div></div>`).join('')}`;d.showModal()};
+ d.innerHTML=`<div class="dh"><h2 id="dn">${esc(x.n)}</h2><form method="dialog"><button class="x" aria-label="${t.close}">✕</button></form></div><p class="big num">${x.s}</p><strong>${t.z[zone(x.s)]}</strong><p>${t.trend}</p>${line(x.h,'chart',300,90)}<p><strong>${t.why}</strong></p>${K.map((k,i)=>`<div class="f"><div><span>${t.f[k]}</span><b>${x.f[i]}</b></div><div class="tr"><i style="width:${x.f[i]}%"></i></div></div>`).join('')}`;d.showModal()};
 $('sheet').onclick=e=>{if(e.target===$('sheet'))$('sheet').close()};
 $('q').oninput=$('sort').onchange=draw;
 $('all').onclick=()=>{pick=null;$('q').value='';draw()};
 $('lang').onclick=()=>{L=L==='en'?'hi':'en';draw()};
 $('theme').onclick=()=>{const d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';$('theme').textContent=d?'☀️':'🌙'};
 draw();
-fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j.stocks;D=j.date;draw()}).catch(()=>{$('asof').textContent='Scores could not load. Please refresh.'});
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j.stocks;K=j.keys;D=j.date;draw()}).catch(()=>{$('asof').textContent='Scores could not load. Please refresh.'});
 </script>
 </body>
 </html>
