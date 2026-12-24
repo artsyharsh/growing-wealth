@@ -26,6 +26,10 @@ main{max-width:1040px;margin:auto;padding:0 16px 40px}
 .logo{font:800 1.25rem 'Bricolage Grotesque',sans-serif;margin-right:auto}
 .pill{background:#ffffff1f;color:#fff;border-radius:99px;min-height:44px;min-width:44px;padding:6px 16px;font-weight:600}
 h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;margin:28px 0 6px;font-weight:800}
+.dial{background:var(--card);border-radius:24px;padding:14px 16px 10px;margin-top:-52px;margin-bottom:64px;text-align:center;box-shadow:0 18px 40px -20px #181b3466}
+.dial h2{margin:0;font-size:1.2rem}.dial svg{display:block;width:100%;max-width:320px;margin:6px auto 0}
+.dial text{fill:var(--ink);font:800 34px 'Bricolage Grotesque',sans-serif}
+.dial p{margin:0;font-weight:700}
 .lead{margin:0;color:#d4d7f5;max-width:36em}
 .tag{display:inline-block;margin-top:12px;font-size:.9rem;background:#f2bd3d;color:#2a1e00;border-radius:8px;padding:2px 10px;font-weight:600}
 .panel{background:var(--card);border-radius:24px;padding:18px;margin-top:-52px;box-shadow:0 18px 40px -20px #181b3466}
@@ -36,6 +40,7 @@ h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;margin:28px 0 6px;font-wei
 .z:first-child em{border-radius:12px 0 0 12px}.z:last-child em{border-radius:0 12px 12px 0}
 .z b{font:800 1.5rem 'Bricolage Grotesque',sans-serif}
 .z[aria-pressed=true]{border-color:var(--ink);background:var(--line)}
+.dial:not([hidden])+.panel{margin-top:-44px}
 .every{width:100%;min-height:50px;margin-top:10px;border-radius:12px;background:var(--line);font-weight:700}
 .every[aria-pressed=true]{background:var(--ink);color:var(--card)}
 @media(min-width:700px){.z{font-size:1rem}}
@@ -45,6 +50,7 @@ h1{font-size:clamp(1.6rem,5vw,2.4rem);line-height:1.1;margin:28px 0 6px;font-wei
 <h1 data-t="h"></h1><p class="lead" data-t="lead"></p><span class="tag" id="asof"></span>
 </div></header>
 <main>
+<section class="dial" id="dial" hidden></section>
 <nav class="panel" aria-label="Mood filter"><div class="scale"><span data-t="fear"></span><span data-t="greed"></span></div><div class="zones" id="zones"></div><button class="every" id="every" data-i="-1"></button></nav>
 <style>
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 8px}
@@ -77,14 +83,21 @@ dialog::backdrop{background:#0b0d22aa}
 <dialog id="sheet" aria-labelledby="dn"></dialog>
 </main>
 <script>
-const T={en:{h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:{fii:'FII activity (whole market)',volatility:'Volatility, India VIX (whole market)',momentum:'Momentum',breadth:'Breadth (up vs down volume)',strength:'Price strength (52 weeks)',gold:'Demand for gold (whole market)'},close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
-hi:{h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:{fii:'विदेशी निवेशक (पूरा बाज़ार)',volatility:'उतार-चढ़ाव, India VIX (पूरा बाज़ार)',momentum:'रफ़्तार',breadth:'तेज़ी बनाम मंदी का वॉल्यूम',strength:'52 हफ़्ते की मज़बूती',gold:'सोने की माँग (पूरा बाज़ार)'},close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
+const T={en:{mm:'Nifty 50 mood',h:'Stock Mood Indicator',lead:'Daily mood score of Nifty 500 companies, from 0 to 100.',demo:'Preview with made-up companies and scores',every:'All stocks',asof:'Closing prices of',wait:'Loading scores…',fear:'← Fear',greed:'Greed →',z:['Extreme fear','Fear','Greed','Extreme greed'],low:'Most fearful first',high:'Most greedy first',az:'Name A to Z',search:'Search a company',all:'Show all',n:'stocks',none:'No stocks match.',trend:'Last 30 days',why:'What makes this score',f:{fii:'FII activity (whole market)',volatility:'Volatility, India VIX (whole market)',momentum:'Momentum',breadth:'Breadth (up vs down volume)',strength:'Price strength (52 weeks)',gold:'Demand for gold (whole market)'},close:'Close',foot:'0 is extreme fear and 100 is extreme greed. The score shows mood, not company quality. It is not advice to buy or sell.'},
+hi:{mm:'Nifty 50 का मूड',h:'स्टॉक मूड इंडिकेटर',lead:'Nifty 500 कंपनियों का रोज़ का मूड स्कोर, 0 से 100 तक।',demo:'नमूना: कंपनियाँ और स्कोर नकली हैं',every:'सभी शेयर',asof:'बंद भाव की तारीख:',wait:'स्कोर आ रहे हैं…',fear:'← डर',greed:'लालच →',z:['बहुत डर','डर','लालच','बहुत लालच'],low:'सबसे ज़्यादा डर पहले',high:'सबसे ज़्यादा लालच पहले',az:'नाम के हिसाब से',search:'कंपनी खोजें',all:'सब दिखाएँ',n:'शेयर',none:'कोई शेयर नहीं मिला।',trend:'पिछले 30 दिन',why:'स्कोर कैसे बना',f:{fii:'विदेशी निवेशक (पूरा बाज़ार)',volatility:'उतार-चढ़ाव, India VIX (पूरा बाज़ार)',momentum:'रफ़्तार',breadth:'तेज़ी बनाम मंदी का वॉल्यूम',strength:'52 हफ़्ते की मज़बूती',gold:'सोने की माँग (पूरा बाज़ार)'},close:'बंद करें',foot:'0 मतलब बहुत डर और 100 मतलब बहुत लालच। स्कोर मूड बताता है, कंपनी की क्वालिटी नहीं। यह खरीदने या बेचने की सलाह नहीं है।'}};
 const zone=s=>s<30?0:s<50?1:s<=70?2:3,col=s=>`var(--z${zone(s)})`;
-let S=[],D='',K=[];
+let S=[],D='',K=[],M=null;
 const $=i=>document.getElementById(i);let L='en',pick=null;
 const esc=v=>String(v).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const line=(h,c,w,ht)=>`<svg class="${c}" viewBox="0 0 ${w} ${ht}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${h.map((v,i)=>i*w/(h.length-1)+','+(ht-3-v*(ht-6)/100)).join(' ')}"/></svg>`;
+function dial(){
+ const d=$('dial');d.hidden=!M;if(!M)return;
+ const t=T[L],pt=(v,r)=>[150-r*Math.cos(v*Math.PI/100),150-r*Math.sin(v*Math.PI/100)].map(n=>n.toFixed(1)).join(' ');
+ const arc=(a,b,i)=>`<path d="M${pt(a,120)}A120 120 0 0 1 ${pt(b,120)}" fill="none" stroke="var(--z${i})" stroke-width="26"/>`;
+ d.innerHTML=`<h2>${t.mm}</h2><svg viewBox="0 0 300 200" role="img" aria-label="${M.s}, ${t.z[zone(M.s)]}">${arc(0,29.5,0)}${arc(30,49.5,1)}${arc(50,70,2)}${arc(70.5,100,3)}<line x1="150" y1="150" x2="${pt(M.s,96).replace(' ','" y2="')}" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/><circle cx="150" cy="150" r="9" fill="var(--ink)"/><text x="150" y="196" text-anchor="middle">${M.s}</text></svg><p>${t.z[zone(M.s)]}</p>`;
+}
 function draw(){
+ dial();
  const t=T[L],q=$('q').value.trim().toLowerCase(),o=$('sort').value;
  document.documentElement.lang=L;$('lang').textContent=L==='en'?'हिंदी':'English';$('q').placeholder=t.search;$('q').ariaLabel=t.search;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
@@ -104,7 +117,7 @@ $('all').onclick=()=>{pick=null;$('q').value='';draw()};
 $('lang').onclick=()=>{L=L==='en'?'hi':'en';draw()};
 $('theme').onclick=()=>{const d=document.documentElement.dataset.theme!=='dark';document.documentElement.dataset.theme=d?'dark':'light';$('theme').textContent=d?'☀️':'🌙'};
 draw();
-fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j.stocks;K=j.keys;D=j.date;draw()}).catch(()=>{$('asof').textContent='Scores could not load. Please refresh.'});
+fetch('data.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{S=j.stocks;K=j.keys;D=j.date;M=j.market||null;draw()}).catch(()=>{$('asof').textContent='Scores could not load. Please refresh.'});
 </script>
 </body>
 </html>

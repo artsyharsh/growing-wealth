@@ -19,6 +19,25 @@ def companies():
         df = pd.read_csv(io.StringIO(r.text))
     return {f"{s}.NS": n for s, n in zip(df["Symbol"], df["Company Name"])}
 
+NIFTY50_URL = "https://nsearchives.nseindia.com/content/indices/ind_nifty50list.csv"
+# NSE list as of December 2026, used only if the download above fails
+NIFTY50 = """ADANIENT ADANIPORTS APOLLOHOSP ASIANPAINT AXISBANK BSE BAJAJ-AUTO BAJFINANCE BAJAJFINSV
+BEL BHARTIARTL CIPLA COALINDIA DRREDDY EICHERMOT ETERNAL GRASIM HCLTECH HDFCBANK HDFCLIFE
+HINDALCO HINDUNILVR ICICIBANK ITC INFY INDIGO JSWSTEEL JIOFIN KOTAKBANK LT M&M MARUTI
+MAXHEALTH NTPC NESTLEIND ONGC POWERGRID RELIANCE SBILIFE SHRIRAMFIN SBIN SUNPHARMA TCS
+TATACONSUM TMPV TATASTEEL TECHM TITAN TRENT ULTRACEMCO""".split()
+
+def nifty50():
+    try:
+        r = requests.get(NIFTY50_URL, headers={"User-Agent": "Mozilla/5.0"}, timeout=30)
+        r.raise_for_status()
+        symbols = list(pd.read_csv(io.StringIO(r.text))["Symbol"])
+        if len(symbols) >= 45:
+            return symbols
+    except Exception as e:
+        print("Nifty 50 list:", type(e).__name__)
+    return NIFTY50
+
 def download(tickers):
     d = yf.download(tickers + ["^NSEI", "^INDIAVIX", "GOLDBEES.NS"], period="5y", auto_adjust=True, progress=False, threads=True)
     return d["Close"], d["Volume"]
@@ -76,6 +95,34 @@ def stock_factors(c, v):
         "strength": scale((c - lo) / (hi - lo)),
     })
 
+def nifty_mood(close, volume, market, symbols):
+    """One number for the Nifty 50, with price strength and breadth counted across its 50 stocks."""
+    nifty = close["^NSEI"].dropna()
+    cols = [f"{s}.NS" for s in symbols if f"{s}.NS" in close.columns]
+    if len(cols) < 0.9 * len(symbols):
+        return None
+    c, v = close[cols], volume[cols]
+    ret = c.pct_change(fill_method=None)
+    up, down = ret > 0, ret < 0
+    arms = (up.sum(axis=1) / down.sum(axis=1)) / (v.where(up, 0).sum(axis=1) / v.where(down, 0).sum(axis=1))
+    hi, lo = c.rolling(252, min_periods=200).max(), c.rolling(252, min_periods=200).min()
+    have = hi.notna().sum(axis=1)
+    # share of stocks within 5% of their 52-week high, minus share within 5% of their low
+    strength = ((c >= 0.95 * hi).sum(axis=1) - (c <= 1.05 * lo).sum(axis=1)) / have.where(have > 0)
+    ema = lambda n: nifty.ewm(span=n, adjust=False, min_periods=n).mean()
+    m = market.copy()
+    m["momentum"] = scale((ema(30) - ema(90)) / ema(90))
+    m["breadth"] = scale(-arms.replace([np.inf, -np.inf], np.nan).ffill(limit=3))
+    m["strength"] = scale(strength)
+    keys = [k for k in ["fii", "volatility", "momentum", "breadth", "strength", "gold"] if k in m]
+    f = m[keys].dropna(subset=[k for k in keys if k != "fii"])
+    if len(f) < 30 or f.index[-1] != nifty.index[-1] or f.iloc[-1].isna().any():
+        return None
+    score = f.mean(axis=1).round()
+    return {"s": int(score.iloc[-1]), "keys": keys,
+            "f": [int(x) for x in f.iloc[-1].round()],
+            "h": [int(x) for x in score.iloc[-30:]]}
+
 def zone(s):
     return pd.cut(s, [-1, 29.5, 49.5, 70.5, 101],
                   labels=["Extreme fear", "Fear", "Greed", "Extreme greed"])
@@ -90,9 +137,9 @@ def flips(old, new):
     line = lambda x: f'{x["t"]}: {before[x["t"]]} → {x["s"]}'
     return [line(x) for x in greed], [line(x) for x in fear]
 
-def messages(day, greed, fear):
+def messages(day, greed, fear, nifty=None):
     """Telegram allows 4096 characters per message, so split long lists."""
-    lines = [f"Growing Wealth: {day}"]
+    lines = [f"Growing Wealth: {day}"] + (["", nifty] if nifty else [])
     for title, rows in (("डर से लालच", greed), ("लालच से डर", fear)):
         lines += ["", f"{title} ({len(rows)})"] + rows
     lines += ["", SITE]
@@ -103,7 +150,14 @@ def messages(day, greed, fear):
         out[-1] += l + "\n"
     return out
 
-def alert(day, stocks):
+def nifty_flip(old, new):
+    """A line for the message when the Nifty 50 number crosses 50."""
+    a, b = (old or {}).get("s"), (new or {}).get("s")
+    if a is None or b is None or (a < 50) == (b < 50):
+        return None
+    return f"Nifty 50: {'डर से लालच' if b >= 50 else 'लालच से डर'} ({a} → {b})"
+
+def alert(day, stocks, market=None):
     token, chat = os.getenv("TELEGRAM_BOT_TOKEN"), os.getenv("TELEGRAM_CHAT_ID")
     if not (token and chat):
         print("Telegram secrets not set; no alert sent.")
@@ -112,7 +166,8 @@ def alert(day, stocks):
         old = requests.get(SITE + "data.json", timeout=30).json()
         if old["date"] < day:
             greed, fear = flips(old, stocks)
-            texts = messages(day, greed, fear) if greed or fear else []
+            nifty = nifty_flip(old.get("market"), market)
+            texts = messages(day, greed, fear, nifty) if greed or fear or nifty else []
         elif os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch":   # manual run = connection test
             texts = [f"Growing Wealth: Telegram जुड़ गया है। भाव {day} के हैं।"]
         else:                                                         # holiday or code push
@@ -161,9 +216,11 @@ def main():
         beat_nifty_pct=lambda x: (x > 0).mean() * 100).round(2)
     bt.to_csv("site/backtest.csv", index_label="zone")
     print(bt.to_string())
-    alert(str(last.date()), stocks)
+    whole = nifty_mood(close, volume, market, nifty50())
+    print("Nifty 50 mood:", whole and whole["s"])
+    alert(str(last.date()), stocks, whole)
     with open("site/data.json", "w") as fh:
-        json.dump({"date": str(last.date()), "keys": keys, "stocks": stocks}, fh, separators=(",", ":"))
+        json.dump({"date": str(last.date()), "keys": keys, "market": whole, "stocks": stocks}, fh, separators=(",", ":"))
     print(f"{len(stocks)} stocks scored for {last.date()} using {keys}")
 
 if __name__ == "__main__":
